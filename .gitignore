@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.DS_Store
+# Rebuilt automatically on first run (~30 MB)
+data/pattern_matrix.npy
+data/pattern_matrix.shape

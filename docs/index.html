@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wordle Solver — guessing with information theory</title>
+  <meta name="description" content="A Wordle solver that picks each guess by how much information it's expected to reveal. Watch it solve any word, or let it help with today's puzzle." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="kicker">Information theory, one guess at a time</p>
+      <h1>Wordle Solver</h1>
+      <p class="lede">Each guess is picked because, on average, its colours rule out the most words.
+        It solves every one of the 2,315 classic answers, in about 3.4 guesses on average.</p>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-watch" aria-controls="watch" aria-selected="true">Watch it solve</button>
+      <button role="tab" id="tab-help" aria-controls="help" aria-selected="false">Help me solve</button>
+    </nav>
+
+    <!-- Watch it solve -->
+    <section id="watch" role="tabpanel" aria-labelledby="tab-watch">
+      <form class="secret" id="secret-form" autocomplete="off">
+        <label for="secret-input">Secret word</label>
+        <div class="secret-row">
+          <input id="secret-input" class="word-input" maxlength="5" spellcheck="false" placeholder="crane" />
+          <button type="submit" class="primary" id="solve-btn">Solve it</button>
+          <button type="button" class="ghost" id="random-btn">Random word</button>
+        </div>
+        <p class="note" id="secret-note"></p>
+      </form>
+
+      <div class="watch-grid">
+        <div>
+          <ol class="board" id="watch-board" aria-live="polite"></ol>
+          <p class="result" id="watch-result"></p>
+        </div>
+        <aside class="panel" id="why">
+          <p class="panel-title" id="why-title">Why this guess?</p>
+          <p class="panel-sub" id="why-sub">Pick a word and press Solve. Click any row to see what the solver was weighing up at that turn.</p>
+          <ol class="ranked" id="why-ranked"></ol>
+          <p class="panel-title small" id="why-words-title"></p>
+          <div class="chips" id="why-words"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Help me solve -->
+    <section id="help" role="tabpanel" aria-labelledby="tab-help" hidden>
+      <div class="help-grid">
+        <div class="card">
+          <p class="panel-title">Guess <span id="help-turn">1</span> — the solver suggests</p>
+          <p class="suggest" id="help-suggest">…</p>
+          <p class="panel-sub">Type it into Wordle, then tap each tile below until it matches the colours you got. Played something else? Change the word.</p>
+          <input id="help-input" class="word-input" maxlength="5" spellcheck="false" autocomplete="off" aria-label="Word you played" />
+          <div class="tiles" id="help-tiles" aria-label="Colours: tap a tile to change it"></div>
+          <div class="actions">
+            <button class="primary" id="help-submit">Submit colours</button>
+            <button class="ghost" id="help-undo">Undo</button>
+            <button class="ghost" id="help-reset">Start over</button>
+          </div>
+          <p class="note" id="help-note" role="status"></p>
+          <ol class="board small" id="help-board"></ol>
+        </div>
+        <aside class="panel">
+          <p class="panel-title">Best guesses now</p>
+          <p class="panel-sub" id="help-count"></p>
+          <ol class="ranked clickable" id="help-ranked"></ol>
+          <p class="panel-title small" id="help-words-title"></p>
+          <div class="chips" id="help-words"></div>
+        </aside>
+      </div>
+    </section>
+
+    <details class="how">
+      <summary>How it works</summary>
+      <p>Every guess gets back one of 3<sup>5</sup> = 243 colour patterns. For each word it could play,
+        the solver sorts the remaining possible answers by the pattern they'd produce. A guess that
+        splits them into many small, even groups is informative; one that leaves most of them in a
+        single group isn't.</p>
+      <p>It measures this with Shannon entropy, the expected information in bits:</p>
+      <p class="formula">E[I] = − Σ p(pattern) · log<sub>2</sub> p(pattern)</p>
+      <p>Each bit halves the number of words left, on average. The solver scores all 12,972 accepted
+        words this way and plays the best one. When two are tied, it prefers one that could be the
+        answer, so it might win on the spot.</p>
+      <p>After each guess, “expected” is the information the solver predicted; “actual” is what the
+        colours really revealed (log<sub>2</sub> of how many times smaller the list got).</p>
+      <p>The idea comes from 3Blue1Brown's video
+        <a href="https://youtu.be/v68zYyaEmEA" target="_blank" rel="noopener">Solving Wordle using information theory</a>.</p>
+    </details>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

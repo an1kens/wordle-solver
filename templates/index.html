@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wordle Solver</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #1a1d24; --line: #2a2f3a;
+    --text: #e6e8ec; --muted: #9aa3b2;
+    --gray: #3a3f4b; --yellow: #c9b458; --green: #6aaa64;
+    --accent: #6aaa64;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px 60px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: .5px; }
+  .sub { color: var(--muted); font-size: .85rem; margin-bottom: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  }
+  .label { color: var(--muted); font-size: .75rem; text-transform: uppercase;
+           letter-spacing: 1px; margin-bottom: 10px; }
+  .suggestion { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .suggestion .word { font-size: 2rem; font-weight: 800; letter-spacing: 4px; }
+  .badge { background: var(--green); color: #08130a; font-weight: 700;
+           border-radius: 999px; padding: 3px 10px; font-size: .75rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 4px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+           margin: 14px 0; }
+  .tile {
+    aspect-ratio: 1 / 1; border-radius: 8px; border: 2px solid var(--line);
+    background: var(--gray); display: flex; align-items: center;
+    justify-content: center; font-size: 1.8rem; font-weight: 800;
+    text-transform: uppercase; cursor: pointer; user-select: none;
+    transition: background .12s, transform .05s;
+  }
+  .tile:active { transform: scale(.96); }
+  .tile.gray { background: var(--gray); }
+  .tile.yellow { background: var(--yellow); color: #1a1500; border-color: var(--yellow); }
+  .tile.green { background: var(--green); color: #08130a; border-color: var(--green); }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input.guess {
+    flex: 1; min-width: 120px; background: #11141a; border: 1px solid var(--line);
+    color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 1rem;
+    text-transform: uppercase; letter-spacing: 3px; font-weight: 700;
+  }
+  button {
+    border: none; border-radius: 8px; padding: 11px 16px; font-size: .95rem;
+    font-weight: 700; cursor: pointer; color: #08130a; background: var(--green);
+  }
+  button.secondary { background: #2a2f3a; color: var(--text); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .meta { display: flex; justify-content: space-between; color: var(--muted);
+          font-size: .85rem; margin-top: 4px; }
+  .sugg-list { display: flex; flex-direction: column; gap: 6px; }
+  .sugg-item { display: flex; justify-content: space-between; padding: 7px 10px;
+               background: #12151b; border: 1px solid var(--line); border-radius: 8px;
+               font-size: .9rem; }
+  .sugg-item .w { font-weight: 700; letter-spacing: 2px; }
+  .sugg-item .b { color: var(--muted); }
+  .sugg-item .star { color: var(--green); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: #12151b; border: 1px solid var(--line); border-radius: 6px;
+          padding: 4px 8px; font-size: .8rem; letter-spacing: 1px; }
+  .banner { padding: 14px; border-radius: 10px; font-weight: 700; text-align: center; }
+  .banner.win { background: var(--green); color: #08130a; }
+  .banner.err { background: #5a2330; color: #ffd7dd; }
+  .history-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .mini { width: 26px; height: 26px; border-radius: 5px; display:flex;
+          align-items:center; justify-content:center; font-weight:700; font-size:.8rem; }
+  a.gh { color: var(--muted); font-size: .8rem; }
+  .foot { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Wordle Solver</h1>
+  <div class="sub">Information-theory solver. Type the suggested word into Wordle,
+    then tap each tile below to match the colors and submit.</div>
+
+  <div id="banner"></div>
+
+  <div class="card" id="play-card">
+    <div class="label">Solver suggests — guess #<span id="turn">1</span></div>
+    <div class="suggestion">
+      <span class="word" id="suggestion">…</span>
+      <span class="badge" id="possible-badge" style="display:none">possible answer</span>
+    </div>
+    <div class="hint">Played a different word? Edit it here:</div>
+    <div class="row">
+      <input class="guess" id="guess-input" maxlength="5" autocomplete="off"
+             spellcheck="false" />
+    </div>
+
+    <div class="hint">Tap tiles to set colors (gray → yellow → green):</div>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="row">
+      <button id="submit-btn">Submit feedback</button>
+      <button class="secondary" id="reset-btn">Reset</button>
+    </div>
+    <div class="meta">
+      <span id="remaining">— possible words left</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">History</div>
+    <div id="history"><span class="hint">No guesses yet.</span></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Top suggestions (bits of info)</div>
+    <div class="sugg-list" id="sugg-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Sample of remaining answers</div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="foot">★ = could be the answer · higher bits = more information gained</div>
+</div>
+
+<script>
+const COLORS = ["gray", "yellow", "green"];
+let tileColors = [0, 0, 0, 0, 0];
+
+const $ = (id) => document.getElementById(id);
+
+function renderTiles(word) {
+  const tiles = $("tiles");
+  tiles.innerHTML = "";
+  const letters = (word || "     ").toUpperCase().split("");
+  for (let i = 0; i < 5; i++) {
+    const t = document.createElement("div");
+    t.className = "tile " + COLORS[tileColors[i]];
+    t.textContent = letters[i] && letters[i] !== " " ? letters[i] : "";
+    t.onclick = () => {
+      tileColors[i] = (tileColors[i] + 1) % 3;
+      t.className = "tile " + COLORS[tileColors[i]];
+    };
+    tiles.appendChild(t);
+  }
+}
+
+function setBanner(html, cls) {
+  $("banner").innerHTML = html ? `<div class="banner ${cls}">${html}</div>` : "";
+}
+
+function applyState(s) {
+  tileColors = [0, 0, 0, 0, 0];
+  $("turn").textContent = s.turn;
+  $("suggestion").textContent = s.suggestion;
+  $("guess-input").value = s.suggestion;
+  $("remaining").textContent = `${s.remaining} possible word${s.remaining === 1 ? "" : "s"} left`;
+
+  const poss = s.suggestions[0] && s.suggestions[0].possible;
+  $("possible-badge").style.display = poss ? "inline-block" : "none";
+
+  const list = $("sugg-list");
+  list.innerHTML = "";
+  s.suggestions.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "sugg-item";
+    const bits = it.bits == null ? "" : `${it.bits.toFixed(2)} bits`;
+    row.innerHTML = `<span class="w">${it.word}${it.possible ? ' <span class="star">★</span>' : ""}</span>
+                     <span class="b">${bits}</span>`;
+    list.appendChild(row);
+  });
+
+  const chips = $("chips");
+  chips.innerHTML = "";
+  (s.sample || []).forEach((w) => {
+    const c = document.createElement("span");
+    c.className = "chip"; c.textContent = w; chips.appendChild(c);
+  });
+
+  renderHistory(s.history);
+  renderTiles(s.suggestion);
+}
+
+function renderHistory(history) {
+  const h = $("history");
+  if (!history || !history.length) { h.innerHTML = '<span class="hint">No guesses yet.</span>'; return; }
+  h.innerHTML = "";
+  history.forEach((row) => {
+    const div = document.createElement("div");
+    div.className = "history-row";
+    const letters = row.guess.split("");
+    row.pattern.forEach((c, i) => {
+      const m = document.createElement("div");
+      m.className = "mini " + COLORS[c];
+      m.style.background = `var(--${COLORS[c]})`;
+      m.style.color = c === 0 ? "#e6e8ec" : "#08130a";
+      m.textContent = letters[i];
+      div.appendChild(m);
+    });
+    h.appendChild(div);
+  });
+}
+
+async function reset() {
+  setBanner("", "");
+  const r = await fetch("/api/reset", { method: "POST" });
+  applyState(await r.json());
+}
+
+async function submit() {
+  const guess = $("guess-input").value.trim().toLowerCase();
+  if (guess.length !== 5 || !/^[a-z]+$/.test(guess)) {
+    setBanner("Guess must be 5 letters.", "err"); return;
+  }
+  $("submit-btn").disabled = true;
+  try {
+    const r = await fetch("/api/submit", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guess, pattern: tileColors }),
+    });
+    const s = await r.json();
+    if (!r.ok) { setBanner(s.error || "Error", "err"); return; }
+    if (s.solved) {
+      setBanner(`Solved in ${s.turn} guess${s.turn === 1 ? "" : "es"}! 🎉 The word is ${s.word}.`, "win");
+      return;
+    }
+    setBanner("", "");
+    applyState(s);
+  } finally {
+    $("submit-btn").disabled = false;
+  }
+}
+
+$("submit-btn").onclick = submit;
+$("reset-btn").onclick = reset;
+$("guess-input").addEventListener("input", (e) => {
+  e.target.value = e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 5);
+  renderTiles(e.target.value);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+
+reset();
+</script>
+</body>
+</html>
