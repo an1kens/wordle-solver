@@ -1,6 +1,6 @@
 // Runs the solver off the main thread so the page stays smooth while it
 // scores ~13,000 guesses.
-import { Solver } from './solver.js';
+import { Solver } from './solver.js?v=202612090407';
 
 let solver = null;
 let opening = null;
@@ -9,9 +9,9 @@ async function load() {
   const words = async (f) => (await (await fetch(f)).text())
     .split('\n').map((w) => w.trim().toLowerCase()).filter((w) => /^[a-z]{5}$/.test(w));
   const [answers, allowed, open] = await Promise.all([
-    words('data/answers.txt'),
-    words('data/allowed.txt'),
-    fetch('data/opening.json').then((r) => r.json()),
+    words('data/answers.txt?v=202612090407'),
+    words('data/allowed.txt?v=202612090407'),
+    fetch('data/opening.json?v=202612090407').then((r) => r.json()),
   ]);
   const guesses = [...new Set([...answers, ...allowed])].sort();
   solver = new Solver(answers, guesses);

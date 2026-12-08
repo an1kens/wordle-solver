@@ -1,4 +1,4 @@
-import { patternOf, patternToColors, colorsToPattern, SOLVED } from './solver.js';
+import { patternOf, patternToColors, colorsToPattern, SOLVED } from './solver.js?v=202612090407';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('en-US');
@@ -8,7 +8,7 @@ const ROWS = 6;
 const CELLS = 12; // log2(2,315) ≈ 11.2 bits of uncertainty at the start
 
 // ── Worker plumbing ──
-const worker = new Worker('worker.js', { type: 'module' });
+const worker = new Worker('worker.js?v=202612090407', { type: 'module' });
 let nextId = 0;
 const pending = new Map();
 worker.onmessage = ({ data }) => { pending.get(data.id)?.(data); pending.delete(data.id); };

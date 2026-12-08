@@ -31,6 +31,10 @@ Run it locally with any static server:
 python3 -m http.server 8092 --directory docs
 ```
 
+Before releasing a change to the site, run `python3 tools/bump-version.py`. It
+stamps a fresh `?v=` on every asset link so visitors never get the new page with
+an old cached script.
+
 ## The idea in one paragraph
 
 A guess against the (unknown) secret produces one of `3^5 = 243` possible color
